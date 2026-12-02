@@ -713,11 +713,107 @@ function setUser(user) {
     if ($("profileReminders")) $("profileReminders").checked = user.emailReminders !== false;
 }
 
+/* Remember the page the instructor is on, so a browser refresh returns to it
+   instead of jumping back to the Dashboard. */
+const PAGE_KEY = "cr_page";
+
+function savePage(page) {
+    try { sessionStorage.setItem(PAGE_KEY, page); } catch (e) {}
+    try { localStorage.setItem(PAGE_KEY, page); } catch (e) {}
+}
+
+function savedPage() {
+    let page = "";
+    try { page = sessionStorage.getItem(PAGE_KEY) || localStorage.getItem(PAGE_KEY) || ""; } catch (e) {}
+    return page;
+}
+
+
+/* ---------- DRAFTS: typed text, filters and choices survive a browser refresh ----------
+   Every field inside the portal is saved while the person types (this tab only)
+   and put back after a reload. A form's draft is erased when the form is reset
+   (after a successful submit) and when the person logs out. */
+const DRAFT = (function () {
+    const KEY = "cr_draft";
+    const SKIP = ["password", "file", "hidden", "checkbox", "radio", "button", "submit", "reset"];
+    let data = {};
+    try { data = JSON.parse(sessionStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+    data.f = data.f || {};
+    data.x = data.x || {};
+
+    function save() { try { sessionStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+
+    function eligible(el) {
+        if (!el || !el.id || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return false;
+        if (SKIP.indexOf((el.type || "").toLowerCase()) >= 0 || el.readOnly) return false;
+        return !!el.closest("#appScreen") && !el.closest(".modal");
+    }
+
+    function remember(e) {
+        if (!eligible(e.target)) return;
+        data.f[e.target.id] = e.target.value;
+        save();
+    }
+
+    document.addEventListener("input", remember, true);
+    document.addEventListener("change", remember, true);
+
+    // A reset (after a successful submit) erases that form's draft
+    document.addEventListener("reset", e => {
+        e.target.querySelectorAll("input,select,textarea").forEach(el => { delete data.f[el.id]; });
+        if (e.target.id === "reservationForm") delete data.x.planner;
+        save();
+    }, true);
+
+    function put(el) {
+        const v = data.f[el.id];
+        if (v === undefined || el.value === v) return false;
+        if (el.tagName === "SELECT" && ![...el.options].some(o => o.value === v)) return false;
+        el.value = v;
+        return true;
+    }
+
+    // Dropdowns that are filled later (classrooms, buildings...) get their saved choice back as soon as the options arrive
+    const watched = new WeakSet();
+
+    function watch(el) {
+        if (watched.has(el)) return;
+        watched.add(el);
+        new MutationObserver(() => {
+            if (put(el)) el.dispatchEvent(new Event("change", {bubbles: true}));
+        }).observe(el, {childList: true});
+    }
+
+    return {
+        apply() {
+            Object.keys(data.f).forEach(id => {
+                const el = document.getElementById(id);
+                if (!eligible(el)) return;
+                put(el);
+                if (el.tagName === "SELECT") watch(el);
+            });
+            // selects with no saved value yet still need no watching
+        },
+        getExtra(name) { return data.x[name]; },
+        setExtra(name, value) { data.x[name] = value; save(); },
+        clear() {
+            data = {f: {}, x: {}};
+            try { sessionStorage.removeItem(KEY); } catch (e) {}
+        }
+    };
+})();
+
 function showApp() {
     $("authScreen").classList.add("hidden");
     $("appScreen").classList.remove("hidden");
     setUser(instructorUser);
-    navigate("dashboard");
+
+    DRAFT.apply();   // put back what was typed / chosen before the refresh
+    refreshReservationPlanner();   // total hours / class days follow the restored values
+
+    // after a refresh, go back to the page the instructor was on
+    const page = savedPage();
+    navigate(page && $("page-" + page) ? page : "dashboard");
     loadAll();
 }
 
@@ -733,6 +829,7 @@ function navigate(page) {
     const target = $("page-" + page);
     if (!target) return;
 
+    savePage(page);
     target.classList.add("active");
 
     const nav = document.querySelector(`.nav-item[data-page="${page}"]`);
@@ -762,7 +859,8 @@ function navigate(page) {
 }
 
 function clearSession() {
-    ["cr_token", "cr_user"].forEach(k => {
+    DRAFT.clear();
+    ["cr_token", "cr_user", PAGE_KEY].forEach(k => {
         sessionStorage.removeItem(k);
         localStorage.removeItem(k);
     });
@@ -1389,11 +1487,11 @@ $("instructorRegisterForm").addEventListener("submit", async e => {
 
     try {
         await apiPost("register", {
-            fullName:$("regName").value,
-            employeeID:$("regEmployeeID").value,
-            department:$("regDepartment").value,
-            email:$("regEmail").value,
-            contact:$("regContact").value,
+            fullName:$("regName").value.trim() || "N/A",
+            employeeID:$("regEmployeeID").value.trim(),
+            department:$("regDepartment").value.trim() || "N/A",
+            email:$("regEmail").value.trim(),
+            contact:$("regContact").value.trim() || "N/A",
             password:$("regPassword").value
         });
 
@@ -1626,7 +1724,25 @@ function renderSchedulePreview() {
         </table>`;
 }
 
+function savePlanner() {
+    DRAFT.setExtra("planner", {
+        dates: [...pickedDates],
+        starts: startOverrides,
+        month: pickMonth.getFullYear() + "-" + pad2(pickMonth.getMonth() + 1)
+    });
+}
+
+function restorePlanner() {
+    const p = DRAFT.getExtra("planner");
+    if (!p) return;
+    const today = localToday();
+    (p.dates || []).filter(d => d >= today).forEach(d => pickedDates.add(d));
+    Object.keys(p.starts || {}).forEach(d => { if (pickedDates.has(d)) startOverrides[d] = p.starts[d]; });
+    if (/^\d{4}-\d{2}$/.test(p.month || "")) pickMonth = new Date(p.month + "-01T00:00");
+}
+
 function refreshEndTimes() {
+    savePlanner();
     const byDate = Object.fromEntries(getSessions().map(s => [s.date, s]));
     document.querySelectorAll("#schedulePreview tr[data-date]").forEach(tr => {
         const s = byDate[tr.dataset.date];
@@ -1635,6 +1751,7 @@ function refreshEndTimes() {
 }
 
 function refreshReservationPlanner() {
+    savePlanner();
     renderDatePicker();
     renderSchedulePreview();
 }
@@ -1677,9 +1794,10 @@ $("schedulePreview").addEventListener("input", e => {
 $("reserveStart").addEventListener("input", () => {
     Object.keys(startOverrides).forEach(k => delete startOverrides[k]);
     renderSchedulePreview();
+    savePlanner();
 });
 
-$("reserveUnits").addEventListener("input", renderSchedulePreview);
+$("reserveUnits").addEventListener("input", () => { renderSchedulePreview(); savePlanner(); });
 
 $("reservationForm").addEventListener("reset", () => {
     pickedDates.clear();
@@ -1886,20 +2004,70 @@ $("checkCalendarBtn").onclick = async () => {
         const openHour = Number(OPEN_TIME.slice(0,2));
         const closeHour = Number(CLOSE_TIME.slice(0,2));
 
-        for (let hour = openHour; hour < closeHour; hour++) {
-            const start = `${pad2(hour)}:00`;
-            const end = `${pad2(hour+1)}:00`;
+        const toMin = t => Number(String(t).slice(0,2)) * 60 + Number(String(t).slice(3,5));
+        const fmtMin = m => formatTime(`${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`);
 
-            const hits = booked.filter(r =>
-                start < r.EndTime && end > r.StartTime
-            );
-            const occupied = hits.length > 0;
-            const completed = occupied && hits.every(isDone);
+        for (let hour = openHour; hour < closeHour; hour++) {
+            const hs = hour * 60, he = hs + 60;
+
+            // reserved pieces INSIDE this hour only (clipped to the hour)
+            const pieces = booked
+                .map(r => ({
+                    s: Math.max(hs, toMin(r.StartTime)),
+                    e: Math.min(he, toMin(r.EndTime)),
+                    done: isDone(r)
+                }))
+                .filter(p => p.s < p.e)
+                .sort((a, b) => a.s - b.s);
+
+            // merge overlapping pieces, then find what is still free
+            const merged = [];
+            pieces.forEach(p => {
+                const last = merged[merged.length - 1];
+                if (last && p.s <= last.e) { last.e = Math.max(last.e, p.e); last.done = last.done && p.done; }
+                else merged.push({...p});
+            });
+
+            const free = [];
+            let cursor = hs;
+            merged.forEach(p => { if (p.s > cursor) free.push([cursor, p.s]); cursor = Math.max(cursor, p.e); });
+            if (cursor < he) free.push([cursor, he]);
+
+            const occupied = merged.length > 0;
+            const full = occupied && free.length === 0;
+            const partial = occupied && !full;
+            const completed = full && merged.every(p => p.done);
+
+            // colour only the reserved part of the hour (left = :00, right = :60)
+            let style = "";
+            if (partial) {
+                const stops = [];
+                let pos = 0;
+                merged.forEach(p => {
+                    const from = ((p.s - hs) / 60 * 100).toFixed(2);
+                    const to = ((p.e - hs) / 60 * 100).toFixed(2);
+                    const col = p.done ? "var(--slot-done)" : "var(--slot-booked)";
+                    if (from > pos) stops.push(`var(--slot-free) ${pos}%, var(--slot-free) ${from}%`);
+                    stops.push(`${col} ${from}%, ${col} ${to}%`);
+                    pos = to;
+                });
+                if (pos < 100) stops.push(`var(--slot-free) ${pos}%, var(--slot-free) 100%`);
+                style = ` style="background:linear-gradient(90deg, ${stops.join(", ")})"`;
+            }
+
+            const label = completed ? "Completed"
+                        : full ? "Reserved"
+                        : partial ? "Partly reserved"
+                        : "Available";
+
+            const freeText = partial
+                ? `<br><small class="slot-free">Free: ${free.map(f => fmtMin(f[0]) + " - " + fmtMin(f[1])).join(", ")}</small>`
+                : "";
 
             slots.push(`
-                <div class="time-slot ${completed ? "done" : occupied ? "booked" : ""}">
-                    ${formatTime(start)} - ${formatTime(end)}
-                    <br>${completed ? "Completed" : occupied ? "Reserved" : "Available"}
+                <div class="time-slot ${completed ? "done" : full ? "booked" : partial ? "partial" : ""}"${style}>
+                    ${formatTime(`${pad2(hour)}:00`)} - ${formatTime(`${pad2(hour+1)}:00`)}
+                    <br>${label}${freeText}
                 </div>
             `);
         }
@@ -2304,6 +2472,7 @@ $("feedbackForm").addEventListener("submit", async e => {
     $("calendarDate").value = localToday();
     $("reserveStart").min = OPEN_TIME;
     $("reserveStart").max = "20:00";
+    restorePlanner();
     refreshReservationPlanner();
 
     const savedEmail = localStorage.getItem("cr_email");
