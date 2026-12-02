@@ -109,25 +109,27 @@
                 <p class="muted">Register to reserve university classrooms.</p>
 
                 <form id="instructorRegisterForm">
-                    <label>Full Name</label>
+                    <p class="req-note"><span class="req">*</span> Required information</p>
+
+                    <label>Full Name <span class="req" title="Required">*</span></label>
                     <input type="text" id="regName" placeholder="Enter full name" required>
 
-                    <label>Employee ID</label>
+                    <label>Employee ID <span class="req" title="Required">*</span></label>
                     <input type="text" id="regEmployeeID" placeholder="Enter employee ID" required>
 
-                    <label>Department</label>
+                    <label>Department <span class="req" title="Required">*</span></label>
                     <input type="text" id="regDepartment" placeholder="Enter department" required>
 
-                    <label>Email Address</label>
+                    <label>Email Address <span class="req" title="Required">*</span></label>
                     <input type="email" id="regEmail" placeholder="Enter email address" required>
 
-                    <label>Contact Number</label>
+                    <label>Contact Number <span class="opt">(optional - N/A if empty)</span></label>
                     <input type="tel" id="regContact" placeholder="Enter contact number">
 
-                    <label>Password</label>
+                    <label>Password <span class="req" title="Required">*</span></label>
                     <input type="password" id="regPassword" placeholder="Create password" required minlength="8">
 
-                    <label>Confirm Password</label>
+                    <label>Confirm Password <span class="req" title="Required">*</span></label>
                     <input type="password" id="regConfirmPassword" placeholder="Confirm password" required>
 
                     <button type="submit" class="btn-primary full-btn">
