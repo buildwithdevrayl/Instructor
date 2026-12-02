@@ -2178,3 +2178,59 @@ tr.group-row td span {
     font-weight: 600;
     color: var(--muted);
 }
+
+/* ===== Room calendar: partly reserved hour (only the booked part is colored) ===== */
+
+.time-slot.partial,
+.time-slot.partial:hover {
+    border-color: #E8A5A5;
+    color: #8A3A12;
+    cursor: default;
+}
+
+.time-slot .slot-free {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #14784B;
+}
+
+html[data-theme="dark"] .time-slot.partial,
+html[data-theme="dark"] .time-slot.partial:hover {
+    background: #12362A;
+    border-color: #7A3A3C;
+    color: #F0C9A0;
+}
+
+html[data-theme="dark"] .time-slot .slot-free { color: #6FDDA5; }
+
+.time-slot { --slot-free:#D6F5E3; --slot-booked:#F28B8B; --slot-done:#B4BEC5; }
+html[data-theme="dark"] .time-slot { --slot-free:#12362A; --slot-booked:#B23A3E; --slot-done:#56655D; }
+
+/* partly reserved: stronger, easier to see */
+.time-slot.partial,
+.time-slot.partial:hover {
+    border: 2px solid #D94F4F;
+    color: #5A1010;
+    font-weight: 700;
+}
+
+.time-slot .slot-free {
+    background: #FFFFFF;
+    border: 1px solid #14784B;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0B5A37;
+}
+
+html[data-theme="dark"] .time-slot.partial,
+html[data-theme="dark"] .time-slot.partial:hover { border-color: #F26B6B; color: #FFE3E3; }
+html[data-theme="dark"] .time-slot .slot-free { background: #0E2A20; border-color: #3FAE7B; color: #9CE2B7; }
+
+/* registration: required star + optional hint */
+.req { color: #D32F2F; font-weight: 800; }
+.opt { color: var(--muted); font-weight: 500; font-size: 12px; }
+.req-note { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
