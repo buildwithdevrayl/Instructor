@@ -265,7 +265,7 @@ function doGet(e) {
       case "getRooms":
         return output({
           success:true,
-          rooms:getActiveRooms_()
+          rooms:session.role === "Admin" ? getRows("Rooms") : getActiveRooms_()
         });
 
       case "getBootstrap": {
@@ -756,6 +756,23 @@ function findUser_(email, role) {
   );
 }
 
+/* LOGIN LOOKUP: Admin = email only.
+   Instructor = email OR Employee ID OR Instructor ID (e.g. INS-0001). */
+function findLoginUser_(identifier, role) {
+  const id = String(identifier || "").trim().toLowerCase();
+  if (!id) return null;
+
+  if (role === "Admin") {
+    return getRows("Admins").find(r => normalizeEmail(r.Email) === id);
+  }
+
+  return getRows("Instructors").find(r =>
+    normalizeEmail(r.Email) === id ||
+    String(r.EmployeeID).trim().toLowerCase() === id ||
+    String(r.InstructorID).trim().toLowerCase() === id
+  );
+}
+
 /* "HH:mm" -> minutes since midnight */
 function toMinutes_(t) {
   const s = String(t || "");
@@ -785,8 +802,8 @@ function registerInstructor_(d) {
   const id = nextID_("Instructors", "InstructorID", "INS");
 
   appendRow("Instructors", [
-    id, name, employeeID, String(d.department || ""),
-    email, String(d.contact || ""),
+    id, name, employeeID, String(d.department || "").trim() || "N/A",
+    email, String(d.contact || "").trim() || "N/A",
     hashPassword_(password, salt), salt,
     "Active", new Date()
   ]);
@@ -795,20 +812,21 @@ function registerInstructor_(d) {
 }
 
 function login_(d) {
-  const email = normalizeEmail(d.email);
+  const identifier = String(d.email || "").trim();
   const password = String(d.password || "");
   const role = d.role === "Admin" ? "Admin" : "Instructor";
 
-  const user = findUser_(email, role);
+  const user = findLoginUser_(identifier, role);
 
   if (!user || user.Status !== "Active") {
     throw new Error("Invalid login or inactive account.");
   }
 
   if (hashPassword_(password, user.Salt) !== user.PasswordHash) {
-    throw new Error("Incorrect email or password.");
+    throw new Error("Incorrect login or password.");
   }
 
+  const email = normalizeEmail(user.Email);   // always the real email
   const token = Utilities.getUuid() + Utilities.getUuid();
   const expires = Date.now() + CONFIG.SESSION_HOURS * 60 * 60 * 1000;
 
@@ -1267,19 +1285,46 @@ function adminSaveRoom_(d) {
   const photoURL = r.photoData ? saveRoomPhoto_(r.photoData, r.roomName, r.photoSmall) : (r.photoURL || "");
 
   if (r.roomId) {
-    const existing = rooms.find(x => x.RoomID === r.roomId);
+    const existing = rooms.find(x => String(x.RoomID) === String(r.roomId));
     if (!existing) throw new Error("Room not found.");
 
+    const newName = String(r.roomName).trim();
+    const newBuilding = String(r.building).trim();
+    const newStatus = r.status === "Inactive" ? "Inactive" : "Active";
+
+    // same name + building as ANOTHER classroom is not allowed
+    if (rooms.some(x => String(x.RoomID) !== String(r.roomId) &&
+        String(x.RoomName).trim().toLowerCase() === newName.toLowerCase() &&
+        String(x.Building).trim().toLowerCase() === newBuilding.toLowerCase())) {
+      throw new Error("Another classroom already has this name in this building.");
+    }
+
+    // a room with upcoming bookings cannot be switched to Inactive
+    if (newStatus === "Inactive" && existing.Status !== "Inactive") {
+      const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd");
+      const upcoming = getRows("Reservations").some(x =>
+        String(x.RoomID) === String(r.roomId) && x.Status === "Confirmed" && x.Date >= today);
+
+      if (upcoming) throw new Error("Cannot deactivate a room with upcoming reservations.");
+    }
+
     updateRecord("Rooms", "RoomID", r.roomId, {
-      RoomName:r.roomName,
-      Building:r.building,
+      RoomName:newName,
+      Building:newBuilding,
       Floor:r.floor || "",
       Capacity:Number(r.capacity),
       Facilities:r.facilities || "",
       PhotoURL:photoURL,
       Description:r.description || "",
-      Status:r.status || "Active"
+      Status:newStatus
     });
+
+    // Keep the database and the usage report in step with the new name
+    if (String(existing.RoomName) !== newName) {
+      renameRoomEverywhere_(existing, newName, rooms);
+    }
+
+    bumpVer_("res");
   } else {
     if (rooms.some(x => String(x.RoomName).toLowerCase() === String(r.roomName).toLowerCase() &&
       String(x.Building).toLowerCase() === String(r.building).toLowerCase())) {
@@ -1296,6 +1341,52 @@ function adminSaveRoom_(d) {
 
   bumpVer_("rooms");
   return {message:"Classroom saved successfully."};
+}
+
+/* When a classroom is renamed, update the room name saved in the other sheets
+   so reservations, notifications, feedback, the student schedule and the usage
+   report all show the new name (one write per sheet). */
+function setColumnWhere_(sheetName, matchHeader, matches, targetHeader, newValue) {
+  const sheet = getDB().getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() < 2) return 0;
+
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const matchCol = headers.indexOf(matchHeader) + 1;
+  const targetCol = headers.indexOf(targetHeader) + 1;
+
+  if (!matchCol || !targetCol) return 0;
+
+  const last = sheet.getLastRow();
+  const keys = sheet.getRange(2, matchCol, last - 1, 1).getValues();
+  const targetRange = sheet.getRange(2, targetCol, last - 1, 1);
+  const targets = targetRange.getValues();
+  let count = 0;
+
+  keys.forEach((row, i) => {
+    if (matches(String(row[0])) && String(targets[i][0]) !== newValue) {
+      targets[i][0] = newValue;
+      count++;
+    }
+  });
+
+  if (count) targetRange.setValues(targets);
+  return count;
+}
+
+function renameRoomEverywhere_(oldRoom, newName, allRooms) {
+  const id = String(oldRoom.RoomID);
+  const oldName = String(oldRoom.RoomName);
+
+  setColumnWhere_("Reservations", "RoomID", v => v === id, "RoomName", newName);
+  setColumnWhere_("Feedback", "RoomID", v => v === id, "RoomName", newName);
+
+  // Notifications only store the name: skip if another classroom shares the old name
+  const shared = allRooms.some(x => String(x.RoomID) !== id && String(x.RoomName) === oldName);
+  if (!shared) {
+    setColumnWhere_("Notifications", "RoomName", v => v === oldName, "RoomName", newName);
+  }
+
+  clearRowsMemo_();
 }
 
 function adminDeleteRoom_(d) {
@@ -1764,7 +1855,7 @@ function getBootstrap_(session) {
 
   if (session.role === "Admin") {
     return {
-      rooms: rooms,
+      rooms: getRows("Rooms"),            // admin sees inactive classrooms too
       instructors: listInstructors_(),
       reservations: getRows("Reservations"),
       notifications: notifications,
@@ -1860,11 +1951,16 @@ function getPublicSchedule_(from, to, roomId) {
     }));
 }
 
+/* ADMIN updates a reservation.
+   When the administrator CANCELS a booking the reason is required, saved in the
+   sheet (CancellationReason / CancelledAt) and sent to the instructor who
+   booked it as a notification that includes the reason. */
 function adminUpdateReservation_(d) {
   getSession_(d.token, "Admin");
 
   const id = d.reservationID;
   const status = d.status;
+  const reason = String(d.reason || "").trim().slice(0, 500);
 
   if (!["Confirmed", "Cancelled"].includes(status)) {
     throw new Error("Invalid reservation status.");
@@ -1874,6 +1970,11 @@ function adminUpdateReservation_(d) {
     .find(r => r.ReservationID === id);
 
   if (!record) throw new Error("Reservation not found.");
+
+  if (status === "Cancelled") {
+    if (!reason) throw new Error("Cancellation reason is required.");
+    if (record.Status === "Cancelled") throw new Error("This reservation is already cancelled.");
+  }
 
   if (status === "Confirmed") {
     const conflict = getRows("Reservations").some(r =>
@@ -1888,15 +1989,48 @@ function adminUpdateReservation_(d) {
     if (conflict) throw new Error("This room and time already conflict with another booking.");
   }
 
-  updateRecord("Reservations", "ReservationID", id, {Status:status});
+  const updates = {Status:status};
+
+  if (status === "Cancelled") {
+    updates.CancellationReason = "Cancelled by administrator: " + reason;
+    updates.CancelledAt = new Date();
+  } else {
+    updates.CancellationReason = "";
+    updates.CancelledAt = "";
+  }
+
+  updateRecord("Reservations", "ReservationID", id, updates);
   bumpVer_("res");
 
-  notify_(record.InstructorID, "Reservation Updated",
-    "Administrator updated reservation " + id + " to " + status + ".",
-    "reservation",
-    {room:record.RoomName, date:record.Date, time:record.StartTime + "-" + record.EndTime});
+  const details = {
+    room:record.RoomName,
+    date:record.Date,
+    time:record.StartTime + "-" + record.EndTime
+  };
 
-  return {message:"Reservation updated."};
+  if (status === "Cancelled") {
+    // The instructor who booked it is told WHO cancelled, WHAT and WHY
+    notify_(
+      record.InstructorID,
+      "Reservation Cancelled by Administrator",
+      "The administrator cancelled your reservation " + id + " for " + record.RoomName +
+      " on " + record.Date + " (" + record.StartTime + "-" + record.EndTime + "). Reason: " + reason,
+      "cancellation",
+      details
+    );
+  } else {
+    notify_(
+      record.InstructorID,
+      "Reservation Updated",
+      "Administrator updated reservation " + id + " to " + status + ".",
+      "reservation",
+      details
+    );
+  }
+
+  return {message: status === "Cancelled"
+    ? "Reservation cancelled. " + (record.InstructorName || "The instructor") + " has been notified with your reason."
+    : "Reservation updated."};
 }
 
 /* ---------------- EMAIL REMINDERS (15 minutes before a class) ----------------
