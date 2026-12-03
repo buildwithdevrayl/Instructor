@@ -749,6 +749,34 @@ function hashPassword_(password, salt) {
   return Utilities.base64Encode(digest);
 }
 
+/* STRONG PASSWORD RULE (used for registration and password reset).
+   Needs 8+ characters, uppercase, lowercase, a number and a symbol; it must
+   not be a very common password or contain the person's email / Employee ID. */
+function validatePassword_(password, extras) {
+  const pw = String(password || "");
+  const lower = pw.toLowerCase();
+
+  if (pw.length < 8) throw new Error("Password must be at least 8 characters.");
+
+  if (!/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/\d/.test(pw) || !/[^A-Za-z0-9]/.test(pw)) {
+    throw new Error("Use a strong password: uppercase and lowercase letters, a number and a symbol.");
+  }
+
+  const common = ["password", "12345678", "123456789", "qwerty123", "admin123",
+                  "iloveyou", "welcome1", "letmein1", "abc12345", "qwertyuiop"];
+
+  if (common.some(w => lower.indexOf(w) >= 0)) {
+    throw new Error("This password is too common. Choose a harder one.");
+  }
+
+  (extras || []).forEach(x => {
+    const t = String(x || "").trim().toLowerCase();
+    if (t.length >= 4 && lower.indexOf(t) >= 0) {
+      throw new Error("Password must not contain your email or Employee ID.");
+    }
+  });
+}
+
 function findUser_(email, role) {
   const table = role === "Admin" ? "Admins" : "Instructors";
   return getRows(table).find(r =>
@@ -787,9 +815,11 @@ function registerInstructor_(d) {
   const employeeID = String(d.employeeID || "").trim();
   const password = String(d.password || "");
 
-  if (!name || !email || !employeeID || password.length < 8) {
-    throw new Error("Complete all required fields. Password must be at least 8 characters.");
+  if (!name || !email || !employeeID) {
+    throw new Error("Complete all required fields.");
   }
+
+  validatePassword_(password, [email, employeeID]);
 
   if (getRows("Instructors").some(r =>
     normalizeEmail(r.Email) === email ||
@@ -1025,7 +1055,7 @@ function resetPassword_(d) {
   const code = String(d.code || "").trim();
   const password = String(d.password || "");
 
-  if (password.length < 8) throw new Error("Password must be at least 8 characters.");
+  validatePassword_(password, [email]);
 
   const cache = CacheService.getScriptCache();
   const key = "reset_" + email;
