@@ -2234,3 +2234,57 @@ html[data-theme="dark"] .time-slot .slot-free { background: #0E2A20; border-colo
 .req { color: #D32F2F; font-weight: 800; }
 .opt { color: var(--muted); font-weight: 500; font-size: 12px; }
 .req-note { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+
+/* ---------- PASSWORD STRENGTH CHECKER ---------- */
+.pw-meter { margin: 8px 0 12px; font-size: 12px; }
+.pw-bar { height: 6px; border-radius: 6px; background: #E1E9E3; overflow: hidden; }
+.pw-bar span { display: block; height: 100%; width: 0; border-radius: 6px; background: #D64545; transition: width .25s, background .25s; }
+.pw-label { margin-top: 6px; font-weight: 600; color: var(--muted, #6B7C73); }
+.pw-rules { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; color: var(--muted, #6B7C73); }
+.pw-rules li::before { content: "\2715"; display: inline-block; width: 18px; color: #D64545; font-weight: 700; }
+.pw-rules li.ok { color: #11663F; }
+.pw-rules li.ok::before { content: "\2713"; color: #24855B; }
+.pw-meter[data-level="1"] .pw-bar span { background: #D64545; }
+.pw-meter[data-level="2"] .pw-bar span { background: #E8A317; }
+.pw-meter[data-level="3"] .pw-bar span { background: #8CB63C; }
+.pw-meter[data-level="4"] .pw-bar span { background: #24855B; }
+
+
+/* ---------- USER MANUAL (light + dark) ---------- */
+.mn-quick, .mn-sec, .mn-faq {
+    --mn-card: #FFFFFF; --mn-soft: #F1F8F4; --mn-line: #E1E9E3;
+    --mn-text: #1D3329; --mn-sub: #55675E; --mn-accent: #16784B;
+    --mn-tipbg: #FFF8E6; --mn-tipline: #F0D58C; --mn-tiptext: #6B4E06;
+}
+html[data-theme="dark"] .mn-quick, html[data-theme="dark"] .mn-sec, html[data-theme="dark"] .mn-faq {
+    --mn-card: #16201B; --mn-soft: #1C2924; --mn-line: #2B3A33;
+    --mn-text: #E4EEE8; --mn-sub: #A9BBB1; --mn-accent: #5FD39A;
+    --mn-tipbg: #2A2412; --mn-tipline: #5C4A1A; --mn-tiptext: #F0D58C;
+}
+.mn-quick { background: var(--mn-soft); border: 1px solid var(--mn-line); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; color: var(--mn-text); }
+.mn-quick h2 { margin: 0 0 12px; font-size: 17px; color: var(--mn-accent); }
+.mn-quick ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.mn-quick li { display: flex; align-items: center; gap: 10px; background: var(--mn-card); color: var(--mn-text); border: 1px solid var(--mn-line); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.4; }
+.mn-quick li b { color: var(--mn-accent); }
+.mn-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: #16784B; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.mn-list { display: grid; gap: 10px; }
+.mn-h2 { margin: 26px 0 12px; font-size: 18px; color: var(--text); }
+.mn-sec, .mn-faq { background: var(--mn-card); border: 1px solid var(--mn-line); border-radius: 12px; overflow: hidden; color: var(--mn-text); }
+.mn-sec summary, .mn-faq summary { cursor: pointer; list-style: none; padding: 14px 16px; font-weight: 600; font-size: 15px; color: var(--mn-text); display: flex; align-items: center; gap: 10px; }
+.mn-sec summary::-webkit-details-marker, .mn-faq summary::-webkit-details-marker { display: none; }
+.mn-sec summary::after, .mn-faq summary::after { content: "+"; margin-left: auto; font-size: 20px; color: var(--mn-accent); }
+.mn-sec[open] summary::after, .mn-faq[open] summary::after { content: "\2212"; }
+.mn-sec[open] summary, .mn-faq[open] summary { background: var(--mn-soft); border-bottom: 1px solid var(--mn-line); }
+.mn-sec summary svg { width: 20px; height: 20px; color: var(--mn-accent); }
+.mn-body { padding: 4px 16px 16px; }
+.mn-intro { margin: 10px 0 14px; color: var(--mn-sub); font-size: 14px; }
+.mn-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mn-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.mn-steps strong { display: block; font-size: 14px; color: var(--mn-text); }
+.mn-steps p { margin: 2px 0 0; font-size: 14px; color: var(--mn-sub); line-height: 1.55; }
+.mn-tip { display: flex; gap: 10px; margin-top: 14px; background: var(--mn-tipbg); border: 1px solid var(--mn-tipline); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--mn-tiptext); }
+.mn-tip svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.mn-tip ul { margin: 0; padding-left: 16px; }
+.mn-go { margin-top: 14px; }
+.mn-faq p { margin: 0; padding: 12px 16px 16px; font-size: 14px; color: var(--mn-sub); line-height: 1.55; }
+.mn-foot { margin: 20px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
