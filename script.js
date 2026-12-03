@@ -844,6 +844,7 @@ function navigate(page) {
         history:"Reservation History",
         notifications:"Notifications",
         feedback:"Report / Feedback",
+        manual:"User Manual",
         profile:"My Profile"
     };
 
@@ -1429,6 +1430,65 @@ function markNotifUnread(id) {
     renderNotifications();
 }
 
+/* PASSWORD STRENGTH CHECKER
+   Rules: 8+ characters, uppercase, lowercase, number, symbol, and not a very
+   common password. Shows a live meter under the password box. */
+
+const COMMON_PASSWORDS = ["password","password1","password123","12345678","123456789","qwerty123","admin123","iloveyou","welcome1","letmein1","abc12345","qwertyuiop"];
+
+function passwordChecks(pw) {
+    pw = String(pw || "");
+    return {
+        len:pw.length >= 8,
+        upper:/[A-Z]/.test(pw),
+        lower:/[a-z]/.test(pw),
+        num:/\d/.test(pw),
+        sym:/[^A-Za-z0-9]/.test(pw)
+    };
+}
+
+function passwordProblem(pw, extras) {
+    const c = passwordChecks(pw);
+    const lower = String(pw || "").toLowerCase();
+
+    if (!c.len) return "Password must be at least 8 characters.";
+    if (!c.upper || !c.lower || !c.num || !c.sym) {
+        return "Use a strong password: add uppercase and lowercase letters, a number and a symbol (like ! @ # $).";
+    }
+    if (COMMON_PASSWORDS.some(w => lower.indexOf(w) >= 0)) {
+        return "This password is too common. Choose a harder one.";
+    }
+    for (const x of (extras || [])) {
+        const t = String(x || "").trim().toLowerCase();
+        if (t.length >= 4 && lower.indexOf(t) >= 0) return "Password must not contain your email or Employee ID.";
+    }
+    return "";
+}
+
+function updatePasswordMeter(meter, pw) {
+    const c = passwordChecks(pw);
+    const score = Object.keys(c).filter(k => c[k]).length;      // 0-5
+
+    meter.querySelectorAll("[data-rule]").forEach(li => li.classList.toggle("ok", !!c[li.dataset.rule]));
+
+    let level = !pw ? 0 : score <= 2 ? 1 : score === 3 ? 2 : score === 4 ? 3 : (pw.length >= 12 ? 4 : 3);
+    if (score === 5 && pw.length >= 10) level = 4;
+
+    const names = ["Password strength", "Weak", "Fair", "Good", "Strong"];
+    meter.dataset.level = String(level);
+    meter.querySelector(".pw-bar span").style.width = (level * 25) + "%";
+    meter.querySelector(".pw-label").textContent = level ? "Password strength: " + names[level] : names[0];
+}
+
+document.querySelectorAll(".pw-meter").forEach(meter => {
+    const input = document.getElementById(meter.dataset.for);
+    if (!input) return;
+    const refresh = () => updatePasswordMeter(meter, input.value);
+    input.addEventListener("input", refresh);
+    if (input.form) input.form.addEventListener("reset", () => setTimeout(refresh, 0));
+    refresh();
+});
+
 /* LOGIN */
 
 $("instructorLoginForm").addEventListener("submit", async e => {
@@ -1480,6 +1540,9 @@ $("instructorLoginForm").addEventListener("submit", async e => {
 
 $("instructorRegisterForm").addEventListener("submit", async e => {
     e.preventDefault();
+
+    const regProblem = passwordProblem($("regPassword").value, [$("regEmail").value, $("regEmployeeID").value]);
+    if (regProblem) return toast(regProblem, "error", 6000);
 
     if ($("regPassword").value !== $("regConfirmPassword").value) {
         return toast("Passwords do not match.", "error");
@@ -1556,6 +1619,12 @@ $("forgotRequestForm").addEventListener("submit", async e => {
 
 $("forgotResetForm").addEventListener("submit", async e => {
     e.preventDefault();
+
+    const resetProblem = passwordProblem($("forgotNewPassword").value, [forgotEmailValue]);
+    if (resetProblem) {
+        toast(resetProblem, "error", 6000);
+        return;
+    }
 
     if ($("forgotNewPassword").value !== $("forgotConfirmPassword").value) {
         toast("Passwords do not match.", "error");
