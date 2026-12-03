@@ -46,8 +46,8 @@
                 <p class="muted">Welcome back! Sign in to your account.</p>
 
                 <form id="instructorLoginForm">
-                    <label>Email Address</label>
-                    <input type="email" id="loginEmail" name="email" autocomplete="username" placeholder="Enter your email" required>
+                    <label>Employee ID or Email</label>
+                    <input type="text" id="loginEmail" name="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Enter your Employee ID or email" required>
 
                     <label>Password</label>
                     <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
@@ -90,7 +90,8 @@
                     <input type="text" id="forgotCode" inputmode="numeric" maxlength="6" placeholder="Enter the code from your email" required>
 
                     <label>New Password</label>
-                    <input type="password" id="forgotNewPassword" minlength="8" placeholder="At least 8 characters" required>
+                    <input type="password" id="forgotNewPassword" minlength="8" placeholder="Create a strong password" autocomplete="new-password" required>
+                    <div class="pw-meter" data-for="forgotNewPassword" aria-live="polite"><div class="pw-bar"><span></span></div><div class="pw-label">Password strength</div><ul class="pw-rules"><li data-rule="len">At least 8 characters</li><li data-rule="upper">One uppercase letter (A-Z)</li><li data-rule="lower">One lowercase letter (a-z)</li><li data-rule="num">One number (0-9)</li><li data-rule="sym">One symbol (! @ # $ ...)</li></ul></div>
 
                     <label>Confirm New Password</label>
                     <input type="password" id="forgotConfirmPassword" minlength="8" placeholder="Confirm new password" required>
@@ -127,7 +128,8 @@
                     <input type="tel" id="regContact" placeholder="Enter contact number">
 
                     <label>Password <span class="req" title="Required">*</span></label>
-                    <input type="password" id="regPassword" placeholder="Create password" required minlength="8">
+                    <input type="password" id="regPassword" placeholder="Create a strong password" autocomplete="new-password" required minlength="8">
+                    <div class="pw-meter" data-for="regPassword" aria-live="polite"><div class="pw-bar"><span></span></div><div class="pw-label">Password strength</div><ul class="pw-rules"><li data-rule="len">At least 8 characters</li><li data-rule="upper">One uppercase letter (A-Z)</li><li data-rule="lower">One lowercase letter (a-z)</li><li data-rule="num">One number (0-9)</li><li data-rule="sym">One symbol (! @ # $ ...)</li></ul></div>
 
                     <label>Confirm Password <span class="req" title="Required">*</span></label>
                     <input type="password" id="regConfirmPassword" placeholder="Confirm password" required>
@@ -210,6 +212,11 @@
 
             <p class="menu-label">ACCOUNT</p>
 
+            <button class="nav-item" data-page="manual">
+                <i data-lucide="book-open"></i>
+                <span>User Manual</span>
+            </button>
+
             <button class="nav-item" data-page="profile">
                 <i data-lucide="user-round"></i>
                 <span>My Profile</span>
@@ -223,7 +230,7 @@
 
         <div class="sidebar-footer">
             <i data-lucide="building-2"></i>
-            <span>University Classroom System</span>
+            <span>Classroom Reservation System</span>
         </div>
     </aside>
 
@@ -781,6 +788,49 @@
                 <div class="feedback-list" id="feedbackList">
                     <div class="empty-state">Loading...</div>
                 </div>
+
+            </section>
+
+            <!-- ================= USER MANUAL ================= -->
+
+            <section class="page" id="page-manual">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>User Manual</h1>
+                        <p>A simple guide to using the instructor portal. Tap a topic to open it.</p>
+                    </div>
+                </div>
+
+                <div class="mn-quick">
+                    <h2>Quick start - reserve a room in 4 steps</h2>
+                    <ol>
+                        <li><span class="mn-num">1</span>Open <b>Room Calendar</b> and check the room is free.</li>
+                        <li><span class="mn-num">2</span>Open <b>Make Reservation</b> and choose the room.</li>
+                        <li><span class="mn-num">3</span>Set start time, units and click your class dates.</li>
+                        <li><span class="mn-num">4</span>Tap <b>Confirm Reservation</b>. Done!</li>
+                    </ol>
+                </div>
+
+                <div class="mn-list">
+                    <details class="mn-sec"><summary><i data-lucide="log-in"></i><span>1. Create an account and sign in</span></summary><div class="mn-body"><p class="mn-intro">Do this once, then sign in whenever you need to reserve a room.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Create your account</strong><p>On the sign-in page, tap "Create Account". Fill in your name, Employee ID, department and email. Contact number is optional.</p></div></li><li><span class="mn-num">2</span><div><strong>Choose a strong password</strong><p>Watch the colored bar under the password box. Make it green ("Strong") by using at least 8 characters with a capital letter, a small letter, a number and a symbol (like ! @ #). Do not use your email or Employee ID inside it.</p></div></li><li><span class="mn-num">3</span><div><strong>Sign in</strong><p>Type your Employee ID or your email, then your password. Tick "Remember me" on your own phone or computer only.</p></div></li><li><span class="mn-num">4</span><div><strong>Forgot your password?</strong><p>Tap "Forgot password?", enter your email, and we send a 6-digit code. Type the code and choose a new strong password.</p></div></li></ol><div class="mn-tip"><i data-lucide="lightbulb"></i><ul><li>Use the eye icon in the password box to see what you typed.</li><li>Never share your password or reset code.</li></ul></div></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="layout-dashboard"></i><span>2. Dashboard (your home page)</span></summary><div class="mn-body"><p class="mn-intro">A quick summary of your account.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>See your numbers</strong><p>The cards show your total reservations, upcoming classes, unread notifications and available classrooms.</p></div></li><li><span class="mn-num">2</span><div><strong>Jump to what you need</strong><p>Use the buttons and "View All" links to go straight to rooms or your reservations.</p></div></li></ol><button type="button" class="btn-outline mn-go" data-page="dashboard">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="building-2"></i><span>3. Browse classrooms</span></summary><div class="mn-body"><p class="mn-intro">Find a room that fits your class.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Open "Browse Classrooms"</strong><p>Choose it from the menu on the left (on a phone, tap the menu button first).</p></div></li><li><span class="mn-num">2</span><div><strong>Check the details</strong><p>Each card shows the building, floor, capacity (how many students fit) and facilities such as projector or air-conditioning.</p></div></li><li><span class="mn-num">3</span><div><strong>Reserve it</strong><p>Tap the reserve button on a room card. The reservation form opens with that room already chosen.</p></div></li></ol><button type="button" class="btn-outline mn-go" data-page="classrooms">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="calendar-days"></i><span>4. Room Calendar - check if a room is free</span></summary><div class="mn-body"><p class="mn-intro">Always look here first so you do not pick a taken time.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Pick a classroom and a date</strong><p>Choose the room and the day you want.</p></div></li><li><span class="mn-num">2</span><div><strong>Read the schedule</strong><p>You will see the hours already reserved and who reserved them. Any hour not listed is free.</p></div></li></ol><div class="mn-tip"><i data-lucide="lightbulb"></i><ul><li>The room cannot be double-booked. If your time overlaps another reservation, the system will refuse it.</li></ul></div><button type="button" class="btn-outline mn-go" data-page="calendar">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="calendar-plus"></i><span>5. Make a reservation</span></summary><div class="mn-body"><p class="mn-intro">Reserve one room for one or many class days at once.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Choose the classroom</strong><p>Select the room from the list.</p></div></li><li><span class="mn-num">2</span><div><strong>Enter the number of students</strong><p>It must not be more than the room capacity.</p></div></li><li><span class="mn-num">3</span><div><strong>Choose Subject Units</strong><p>1 unit = 1 hour. A 3-unit subject needs 3 hours each class day. "Total Hours" fills in by itself.</p></div></li><li><span class="mn-num">4</span><div><strong>Set the Start Time</strong><p>The end time is worked out for you. Rooms can be reserved from 7:00 AM to 9:00 PM.</p></div></li><li><span class="mn-num">5</span><div><strong>Click your class dates</strong><p>Tap every day your subject meets. You can pick many dates (up to 31). Check the "Schedule" preview below.</p></div></li><li><span class="mn-num">6</span><div><strong>Fill in the details</strong><p>Type the subject or course, choose the purpose (Regular Class, Lecture, Exam, etc.) and add notes if you want.</p></div></li><li><span class="mn-num">7</span><div><strong>Tap "Confirm Reservation"</strong><p>If the room is free on all chosen dates, it is confirmed right away and you get a notification.</p></div></li></ol><div class="mn-tip"><i data-lucide="lightbulb"></i><ul><li>If one date is already taken, nothing is saved. Remove or change that date and try again.</li><li>You cannot reserve a date that has already passed.</li></ul></div><button type="button" class="btn-outline mn-go" data-page="reservation">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="clipboard-list"></i><span>6. My Reservations - view or cancel</span></summary><div class="mn-body"><p class="mn-intro">See your upcoming classes.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Open "My Reservations"</strong><p>Your confirmed upcoming reservations are listed here.</p></div></li><li><span class="mn-num">2</span><div><strong>Cancel if needed</strong><p>Tap Cancel, type the reason, and confirm. The administrator is notified and the room becomes free for others.</p></div></li></ol><div class="mn-tip"><i data-lucide="lightbulb"></i><ul><li>Cancel as early as you can so other instructors can use the room.</li></ul></div><button type="button" class="btn-outline mn-go" data-page="myReservations">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="history"></i><span>7. Reservation History</span></summary><div class="mn-body"><p class="mn-intro">Finished and cancelled reservations are kept here.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Open "Reservation History"</strong><p>Use the tabs: History, Archived and Trash.</p></div></li><li><span class="mn-num">2</span><div><strong>Tidy up</strong><p>Select old items and move them to Archived (keep for later) or Trash. Items in Trash can be restored, or deleted for good.</p></div></li></ol><div class="mn-tip"><i data-lucide="lightbulb"></i><ul><li>Deleting from your history does not stop the administrator from keeping official records.</li></ul></div><button type="button" class="btn-outline mn-go" data-page="history">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="bell"></i><span>8. Notifications</span></summary><div class="mn-body"><p class="mn-intro">Messages about your reservations.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Watch the red number</strong><p>It shows how many unread messages you have.</p></div></li><li><span class="mn-num">2</span><div><strong>Read them</strong><p>You get a message when a reservation is confirmed or cancelled, when the administrator replies to your report, and 15 minutes before your class starts.</p></div></li><li><span class="mn-num">3</span><div><strong>Keep it clean</strong><p>Archive or delete messages you no longer need.</p></div></li></ol><button type="button" class="btn-outline mn-go" data-page="notifications">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="message-square-warning"></i><span>9. Report a problem or send feedback</span></summary><div class="mn-body"><p class="mn-intro">Tell the administrator about broken equipment, ideas or concerns.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Open "Report / Feedback"</strong><p>Choose the type: Problem Report, Feedback or Suggestion.</p></div></li><li><span class="mn-num">2</span><div><strong>Pick the classroom (if it applies)</strong><p>Then type a short title and your message.</p></div></li><li><span class="mn-num">3</span><div><strong>Send it</strong><p>Tap submit. When the administrator replies, you get a notification and can read the answer on the same page.</p></div></li></ol><button type="button" class="btn-outline mn-go" data-page="feedback">Open this page</button></div></details>
+                    <details class="mn-sec"><summary><i data-lucide="user-round"></i><span>10. My Profile</span></summary><div class="mn-body"><p class="mn-intro">Keep your information up to date.</p><ol class="mn-steps"><li><span class="mn-num">1</span><div><strong>Update your details</strong><p>Change your name, department, email, contact number or profile photo, then save.</p></div></li><li><span class="mn-num">2</span><div><strong>Email reminders</strong><p>Switch the reminder on or off. When on, we email you 15 minutes before your class begins.</p></div></li></ol><div class="mn-tip"><i data-lucide="lightbulb"></i><ul><li>Your Employee ID cannot be changed here. Contact the administrator if it is wrong.</li></ul></div><button type="button" class="btn-outline mn-go" data-page="profile">Open this page</button></div></details>
+                </div>
+
+                <h2 class="mn-h2">Common questions</h2>
+                <div class="mn-list">
+                    <details class="mn-faq"><summary>I cannot sign in.</summary><p>Check that you typed your Employee ID or email correctly and that Caps Lock is off. If you forgot your password, use "Forgot password?". If it still fails, your account may be inactive - contact the administrator.</p></details><details class="mn-faq"><summary>The system says the room is already reserved.</summary><p>Another instructor has that time. Open Room Calendar, find a free hour or choose another room.</p></details><details class="mn-faq"><summary>I did not get the reset code email.</summary><p>Wait a minute, check your Spam or Junk folder, then request a new code.</p></details><details class="mn-faq"><summary>Can I change a reservation?</summary><p>Cancel it from My Reservations, then make a new one with the correct date or time.</p></details><details class="mn-faq"><summary>Why can't I reserve after 9:00 PM?</summary><p>Classrooms can only be reserved from 7:00 AM to 9:00 PM.</p></details><details class="mn-faq"><summary>I am being logged out.</summary><p>For your safety you are signed out after 8 hours. Just sign in again.</p></details>
+                </div>
+
+                <p class="mn-foot">Still need help? Open <b>Report / Feedback</b> and send a message to the administrator.</p>
 
             </section>
 
